@@ -21,12 +21,15 @@ services:
   redis:
     image: redis:7-alpine
     restart: always
+    ports:
+      - "6379:6379"
 
   # --- Backend API ---
   backend:
-    build: 
+    build:
       context: ./backend
       dockerfile: Dockerfile
+    # Запускаем через Gunicorn (Production server)
     command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
     volumes:
       - ./backend:/app
@@ -36,6 +39,8 @@ services:
       - DATABASE_URL=postgres://postgres:postgres_password@db:5432/todo_db
       - CELERY_BROKER_URL=redis://redis:6379/0
       - DJANGO_ALLOWED_HOSTS=*
+      - DJANGO_SECRET_KEY=super-secret-key-for-dev
+      - DJANGO_DEBUG=True
     depends_on:
       db:
         condition: service_healthy
@@ -44,7 +49,7 @@ services:
 
   # --- Celery Worker ---
   celery_worker:
-    build: 
+    build:
       context: ./backend
       dockerfile: Dockerfile
     command: celery -A config worker -l info
@@ -55,9 +60,9 @@ services:
       - backend
       - redis
 
-  # --- Celery Beat (Scheduler) ---
+  # --- Celery Beat ---
   celery_beat:
-    build: 
+    build:
       context: ./backend
       dockerfile: Dockerfile
     command: celery -A config beat -l info
@@ -70,7 +75,7 @@ services:
 
   # --- Telegram Bot ---
   bot:
-    build: 
+    build:
       context: ./bot
       dockerfile: Dockerfile
     command: python main.py
@@ -78,7 +83,7 @@ services:
       - ./bot:/app
     environment:
       - API_BASE_URL=http://backend:8000/api/v1/
-      - BOT_TOKEN=${BOT_TOKEN} # Берем из .env
+      - BOT_TOKEN=${BOT_TOKEN}
     depends_on:
       - backend
 

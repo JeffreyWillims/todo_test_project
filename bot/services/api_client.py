@@ -33,10 +33,17 @@ class APIClient:
                 print(f"API Error at {endpoint}: {e}")
                 return {}
 
+
+
     async def get_tasks(self, user_telegram_id: int) -> list:
-        """Получает список задач пользователя"""
-        # Больше не передаем telegram_id в params, он уйдет в заголовке через _request
-        return await self._request("GET", "tasks/", telegram_id=user_telegram_id)
+        response = await self._request("GET", "tasks/", telegram_id=user_telegram_id)
+        # Если пришел словарь с ключом 'results', значит это пагинация
+        if isinstance(response, dict) and 'results' in response:
+            return response['results']
+        return response
+
+
+
 
     async def create_task(self, user_telegram_id: int, title: str, category_id: str = None) -> dict:
         """Создает новую задачу"""
@@ -49,6 +56,11 @@ class APIClient:
 
         return await self._request("POST", "tasks/", telegram_id=user_telegram_id, data=payload)
 
+
+
+
     async def get_categories(self, user_telegram_id: int) -> list:
-        """Получает список категорий пользователя"""
-        return await self._request("GET", "categories/", telegram_id=user_telegram_id)
+        response = await self._request("GET", "categories/", telegram_id=user_telegram_id)
+        if isinstance(response, dict) and 'results' in response:
+            return response['results']
+        return response

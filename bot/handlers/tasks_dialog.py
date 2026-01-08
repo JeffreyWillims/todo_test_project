@@ -4,6 +4,7 @@ from aiogram_dialog import Dialog, Window, DialogManager
 from aiogram_dialog.widgets.kbd import Button, ScrollingGroup, Select, Cancel, Start, SwitchTo
 from aiogram_dialog.widgets.text import Const, Format, List
 from aiogram_dialog.widgets.input import MessageInput
+from aiogram.types import Message
 
 from states import TaskSG
 from services.api_client import APIClient
@@ -24,9 +25,10 @@ async def get_categories(dialog_manager: DialogManager, **kwargs):
     return {"categories": cats}
 
 # --- Обработчики действий ---
-async def on_task_title_input(message, widget, manager: DialogManager, text: str):
+async def on_task_title_input(message: Message, widget, manager: DialogManager):
+    text = message.text
     manager.dialog_data["title"] = text
-    # Сразу сохраняем (упрощенно) или идем к выбору категории
+
     user_id = message.from_user.id
     await api.create_task(user_id, text)
     await message.answer("✅ Задача создана!")
