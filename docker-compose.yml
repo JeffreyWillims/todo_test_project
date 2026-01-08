@@ -1,0 +1,86 @@
+services:
+  # --- Database ---
+  db:
+    image: postgres:15-alpine
+    restart: always
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: todo_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --- Broker/Cache ---
+  redis:
+    image: redis:7-alpine
+    restart: always
+
+  # --- Backend API ---
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres_password@db:5432/todo_db
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - DJANGO_ALLOWED_HOSTS=*
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # --- Celery Worker ---
+  celery_worker:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    command: celery -A config worker -l info
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres_password@db:5432/todo_db
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - backend
+      - redis
+
+  # --- Celery Beat (Scheduler) ---
+  celery_beat:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    command: celery -A config beat -l info
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres_password@db:5432/todo_db
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - backend
+      - redis
+
+  # --- Telegram Bot ---
+  bot:
+    build: 
+      context: ./bot
+      dockerfile: Dockerfile
+    command: python main.py
+    volumes:
+      - ./bot:/app
+    environment:
+      - API_BASE_URL=http://backend:8000/api/v1/
+      - BOT_TOKEN=${BOT_TOKEN} # Берем из .env
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
