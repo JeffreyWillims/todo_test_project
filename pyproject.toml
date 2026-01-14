@@ -21,3 +21,19 @@ use_parentheses = true
 ensure_newline_before_comments = true
 # Django-специфика: isort будет знать, что это first-party apps
 known_first_party = ["tasks", "users", "config", "utils", "handlers", "services", "states"]
+
+[tool.pytest.ini_options]
+# Указываем, где лежат настройки Django
+DJANGO_SETTINGS_MODULE = "backend.config.settings"
+
+# Паттерны поиска файлов тестов
+python_files = ["test_*.py", "*_tests.py"]
+
+# Добавляем пути в PYTHONPATH, чтобы импорты типа "from backend.tasks..." работали
+pythonpath = [".", "backend"]
+
+# Опции запуска:
+# -v: подробно
+# -p no:warnings: скрывать ворнинги библиотек
+# --reuse-db: не пересоздавать базу каждый раз (ускоряет тесты)
+addopts = "-v -p no:warnings --reuse-db"
