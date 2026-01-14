@@ -1,0 +1,30 @@
+repos:
+  # 1. Базовые проверки (лишние пробелы, битые файлы)
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+
+  # 2. Black (Форматирование)
+  - repo: https://github.com/psf/black
+    rev: 24.2.0
+    hooks:
+      - id: black
+        language_version: python3.12
+
+  # 3. Isort (Сортировка импортов)
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+
+  # 4. Flake8 (Поиск ошибок)
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.0.0
+    hooks:
+      - id: flake8
+        # Доп. библиотеки для flake8, если нужны
+        additional_dependencies: [flake8-bugbear]

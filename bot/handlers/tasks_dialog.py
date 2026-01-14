@@ -1,17 +1,16 @@
-from aiogram import Router, F
-from aiogram.types import CallbackQuery
-from aiogram_dialog import Dialog, Window, DialogManager
-from aiogram_dialog.widgets.kbd import Button, ScrollingGroup, Select, Cancel, Start, SwitchTo
-from aiogram_dialog.widgets.text import Const, Format, List
-from aiogram_dialog.widgets.input import MessageInput
+from aiogram import Router
 from aiogram.types import Message
+from aiogram_dialog import Dialog, DialogManager, Window
+from aiogram_dialog.widgets.input import MessageInput
+from aiogram_dialog.widgets.kbd import Button, SwitchTo
+from aiogram_dialog.widgets.text import Const, Format, List
 
-from states import TaskSG
-from services.api_client import APIClient
-import datetime
+from bot.services.api_client import APIClient
+from bot.states import TaskSG
 
 dialog_router = Router()
 api = APIClient()
+
 
 # --- Геттеры данных (загрузка из API) ---
 async def get_tasks(dialog_manager: DialogManager, **kwargs):
@@ -19,10 +18,12 @@ async def get_tasks(dialog_manager: DialogManager, **kwargs):
     tasks = await api.get_tasks(user_id)
     return {"tasks": tasks}
 
+
 async def get_categories(dialog_manager: DialogManager, **kwargs):
     user_id = dialog_manager.event.from_user.id
     cats = await api.get_categories(user_id)
     return {"categories": cats}
+
 
 # --- Обработчики действий ---
 async def on_task_title_input(message: Message, widget, manager: DialogManager):
@@ -34,15 +35,17 @@ async def on_task_title_input(message: Message, widget, manager: DialogManager):
     await message.answer("✅ Задача создана!")
     await manager.switch_to(TaskSG.list)
 
+
 # --- Окна диалога ---
 # 1. Окно списка задач
 task_list_window = Window(
     Const("📋 <b>Ваши задачи:</b>"),
-    List(
-        Format("▫️ {item[title]} (создано: {item[created_at]})"),
-        items="tasks"
+    List(Format("▫️ {item[title]} (создано: {item[created_at]})"), items="tasks"),
+    Button(
+        Const("➕ Добавить задачу"),
+        id="add",
+        on_click=lambda c, b, m: m.switch_to(TaskSG.create_title),
     ),
-    Button(Const("➕ Добавить задачу"), id="add", on_click=lambda c, b, m: m.switch_to(TaskSG.create_title)),
     state=TaskSG.list,
     getter=get_tasks,
 )
@@ -52,7 +55,7 @@ create_window = Window(
     Const("✍️ Введите название задачи:"),
     MessageInput(on_task_title_input),
     SwitchTo(Const("🔙 Назад"), id="back", state=TaskSG.list),
-    state=TaskSG.create_title
+    state=TaskSG.create_title,
 )
 
 # Собираем диалог

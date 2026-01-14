@@ -1,25 +1,18 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
 
 
 class TelegramUser(models.Model):
     """
     Связка стандартного User'а Django и Telegram ID.
     """
+
     user = models.OneToOneField(
-        User,
-        on_delete=models.CASCADE,
-        related_name='telegram_profile'
+        User, on_delete=models.CASCADE, related_name="telegram_profile"
     )
-    telegram_id = models.BigIntegerField(
-        unique=True,
-        verbose_name="Telegram ID"
-    )
+    telegram_id = models.BigIntegerField(unique=True, verbose_name="Telegram ID")
     username = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True,
-        verbose_name="Telegram Username"
+        max_length=255, null=True, blank=True, verbose_name="Telegram Username"
     )
 
     def __str__(self):

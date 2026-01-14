@@ -1,7 +1,9 @@
+import logging
+
 from celery import shared_task
 from django.utils import timezone
+
 from .models import Task
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -18,10 +20,8 @@ def check_deadlines():
     # 2. Дедлайн прошел (deadline_at <= now)
     # 3. Уведомление еще не отправлено (is_notification_sent=False)
     expired_tasks = Task.objects.filter(
-        status='new',
-        deadline_at__lte=now,
-        is_notification_sent=False
-    ).select_related('user')
+        status="new", deadline_at__lte=now, is_notification_sent=False
+    ).select_related("user")
 
     if not expired_tasks.exists():
         return "No expired tasks found."
@@ -30,11 +30,14 @@ def check_deadlines():
     for task in expired_tasks:
         # В реальном проекте тут отправка в Telegram через бота
         # Мы пока сымитируем логгирование, позже подключим реальную отправку
-        logger.info(f"DEADLINE ALERT: Task '{task.title}' for user {task.user.username} expired at {task.deadline_at}")
+        logger.info(
+            f"DEADLINE ALERT: Task '{task.title}' "
+            f"for user {task.user.username} expired at {task.deadline_at}"
+        )
 
         # Помечаем, что отправили, чтобы не спамить каждую минуту
         task.is_notification_sent = True
-        task.save(update_fields=['is_notification_sent'])
+        task.save(update_fields=["is_notification_sent"])
         count += 1
 
     return f"Processed {count} expired tasks."

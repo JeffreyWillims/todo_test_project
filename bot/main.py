@@ -1,12 +1,13 @@
 import asyncio
 import logging
 import os
+
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram_dialog import setup_dialogs
 from dotenv import load_dotenv
 
 from handlers import common, tasks_dialog
-from aiogram_dialog import setup_dialogs
 
 
 async def main():
@@ -33,5 +34,5 @@ async def main():
     await dp.start_polling(bot)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     asyncio.run(main())

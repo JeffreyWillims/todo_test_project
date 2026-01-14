@@ -11,74 +11,144 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 """
 
 import os
+import secrets
+import sys
 from pathlib import Path
-import environ
 
-# Инициализация env
-env = environ.Env()
-# Читаем .env
-environ.Env.read_env(os.path.join(Path(__file__).resolve().parent.parent.parent, '.env'))
+import environ
+from django.core.exceptions import ImproperlyConfigured
+
+# -----------------------------------------------------------------------------
+# Определение путей (Clean Architecture)
+# -----------------------------------------------------------------------------
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = BASE_DIR.parent
+sys.path.insert(0, os.path.join(BASE_DIR, "apps"))
 
-SECRET_KEY = env('DJANGO_SECRET_KEY', default='unsafe-secret-key')
-DEBUG = env.bool('DJANGO_DEBUG', default=True)
-ALLOWED_HOSTS = env.list('DJANGO_ALLOWED_HOSTS', default=['*'])
+# -----------------------------------------------------------------------------
+# Инициализация переменных окружения
+# -----------------------------------------------------------------------------
+
+env = environ.Env()
 
 
+def load_env_file():
+    """
+    Стратегия:
+    1. ENV_PATH из системы (CI/CD).
+    2. .env в корне проекта (Local Dev).
+    3. .env внутри backend (Fallback).
+    """
+    custom_env_path = os.getenv("ENV_PATH")
+    if custom_env_path and os.path.exists(custom_env_path):
+        environ.Env.read_env(custom_env_path)
+        return
+
+    local_env_path = PROJECT_ROOT / ".env"
+    if local_env_path.exists():
+        environ.Env.read_env(str(local_env_path))
+    else:
+        backend_env_path = BASE_DIR / ".env"
+        if backend_env_path.exists():
+            environ.Env.read_env(str(backend_env_path))
+
+
+load_env_file()
+
+
+# -----------------------------------------------------------------------------
+#    Безопасность и Валидация
+# -----------------------------------------------------------------------------
+
+
+DEBUG = env.bool("DJANGO_DEBUG", default=False)
+
+# SECRET_KEY:
+# - В Dev: генерируем на лету, если нет в env (удобство).
+# - В Prod: падаем с ошибкой, если нет в env (безопасность).
+SECRET_KEY = env("DJANGO_SECRET_KEY", default=None)
+
+if not SECRET_KEY:
+    if DEBUG:
+        # Автогенерация для локальной разработки
+        SECRET_KEY = secrets.token_urlsafe(50)
+    else:
+        # Если DEBUG=False, а ключа нет — это критическая ошибка конфигурации
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY must be set in production environment!"
+        )
+
+# ALLOWED_HOSTS:
+# - В Dev: разрешаем localhost.
+# - В Prod: требуем явный список (защита от Host Header Injection).
+ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
+
+if not ALLOWED_HOSTS:
+    if DEBUG:
+        ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]
+    else:
+        raise ImproperlyConfigured(
+            "DJANGO_ALLOWED_HOSTS must be set in production environment!"
+        )
+
+
+# -----------------------------------------------------------------------------
+# Приложения
+# -----------------------------------------------------------------------------
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-
-    'rest_framework',
-    'drf_spectacular',
-    'django_filters',
-
-    'tasks',
-    'users',
-
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "drf_spectacular",
+    "django_filters",
+    "tasks",
+    "users",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'config.urls'
+ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'config.wsgi.application'
+WSGI_APPLICATION = "config.wsgi.application"
 
 
 # Database
 DATABASES = {
-    'default': env.db('DATABASE_URL', default='postgres://postgres:postgres@db:5432/todo_db')
+    "default": env.db(
+        "DATABASE_URL", default="postgres://postgres:postgres@db:5432/todo_db"
+    )
 }
 
 
@@ -87,52 +157,91 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",  # noqa: E501
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
+]  # noqa: E501
+
+
+# -----------------------------------------------------------------------------
+#  Интернационализация и Время
+# -----------------------------------------------------------------------------
+LANGUAGE_CODE = "ru-ru"
+LANGUAGES = [
+    ("ru", "Russian"),
+    ("en", "English"),
 ]
 
-
-# Internationalization
-# https://docs.djangoproject.com/en/5.0/topics/i18n/
-
-LANGUAGE_CODE = 'ru-ru'
-TIME_ZONE = 'America/Adak'
+TIME_ZONE = "America/Adak"
 USE_I18N = True
 USE_TZ = True
 
-# Celery Configuration
-CELERY_BROKER_URL = env('CELERY_BROKER_URL', default='redis://redis:6379/0')
-CELERY_RESULT_BACKEND = env('CELERY_RESULT_BACKEND', default='redis://redis:6379/0')
+# -----------------------------------------------------------------------------
+#  Celery Configuration
+# -----------------------------------------------------------------------------
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/0")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default="redis://redis:6379/0")
 CELERY_TIMEZONE = TIME_ZONE
 
-# DRF Configuration
-REST_FRAMEWORK = {
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
-    'PAGE_SIZE': 100,
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
 
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'users.authentication.TelegramAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
+CELERY_TASK_ACKS_LATE = True
+
+# -----------------------------------------------------------------------------
+#  Django REST Framework (API)
+# -----------------------------------------------------------------------------
+REST_FRAMEWORK = {
+    # Документация (Swagger)
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Пагинация (Защита от DoS - нельзя выгрузить всю базу одним запросом)
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
+    "PAGE_SIZE": 100,
+    # Аутентификация
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "users.authentication.TelegramAuthentication",  # Наша кастомная
+        "rest_framework.authentication.SessionAuthentication",  # Админка
     ],
+    # Безопасность по умолчанию (Secure by Default):
+    # Если явно не разрешено (@permission_classes([AllowAny])), доступ закрыт.
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    # Рендеринг: JSON для API, HTML для отладки в браузере (только если DEBUG)
+    "DEFAULT_RENDERER_CLASSES": (
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ),
 }
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.0/howto/static-files/
+# -----------------------------------------------------------------------------
+#  Статические и Медиа файлы (Static & Media)
+# -----------------------------------------------------------------------------
 
-STATIC_URL = 'static/'
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+# Static files (CSS, JS, Images) - файлы самого приложения
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"  # Используем pathlib
+
+# WhiteNoise: Сжатие и кэширование статики (Production Ready)
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+# Media files (Uploads) - файлы, загружаемые пользователями
+# Даже если сейчас не используем, настраиваем на будущее
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+# -----------------------------------------------------------------------------
+# 9. База данных и Модели
+# -----------------------------------------------------------------------------
+# Тип PK для сторонних библиотек (наши модели используют ULID)
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
