@@ -1,11 +1,16 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
+from django.utils.text import slugify
 
+# Импорт нашей абстрактной модели из utils
 from utils.models import UlidModel
 
 
 class Category(UlidModel):
     name = models.CharField(max_length=100, verbose_name="Название")
+    slug = models.SlugField(max_length=120, verbose_name="URL Slug", blank=True)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -13,13 +18,20 @@ class Category(UlidModel):
         verbose_name="Пользователь",
     )
 
+    def save(self, *args, **kwargs):
+        # Автогенерация слага, если его нет
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.name} ({self.user.username})"
+        return self.name
 
     class Meta:
         verbose_name = "Категория"
         verbose_name_plural = "Категории"
-        unique_together = ["name", "user"]
+        # Уникальность имени и слага в рамках одного юзера
+        unique_together = [["name", "user"], ["slug", "user"]]
 
 
 class Task(UlidModel):
@@ -31,7 +43,10 @@ class Task(UlidModel):
     title = models.CharField(max_length=255, verbose_name="Заголовок")
     description = models.TextField(blank=True, verbose_name="Описание")
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tasks"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="tasks",
+        # db_index=True создается автоматически для FK
     )
     category = models.ForeignKey(
         Category,
@@ -41,15 +56,32 @@ class Task(UlidModel):
         related_name="tasks",
         verbose_name="Категория",
     )
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="new")
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default="new",
+        db_index=True,  # Ускоряет фильтрацию по статусу
+    )
 
-    # Дата исполнения и дата создания для Celery
     deadline_at = models.DateTimeField(
         null=True, blank=True, verbose_name="Срок исполнения"
     )
+    # created_at не нужен в Meta.ordering, т.к. ULID содержит время,
+    # но поле полезно для аналитики.
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
 
     is_notification_sent = models.BooleanField(default=False)
+
+    def clean(self):
+        # Валидация на уровне модели
+        # Проверяем дедлайн ТОЛЬКО если это новая запись (self.pk is None)
+        # Если задача уже есть в БД, разрешаем ей иметь старый дедлайн
+        if self.pk is None and self.deadline_at and self.deadline_at < timezone.now():
+            raise ValidationError({"deadline_at": "Дедлайн не может быть в прошлом."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()  # Принудительный вызов валидации перед сохранением
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title
@@ -57,4 +89,10 @@ class Task(UlidModel):
     class Meta:
         verbose_name = "Задача"
         verbose_name_plural = "Задачи"
-        ordering = ["-created_at"]
+        # Сортировка по ULID ID эквивалентна сортировке по времени, но быстрее
+        ordering = ["-id"]
+        indexes = [
+            # Композитный индекс для dashboard'а пользователя:
+            # "Показать мои (user) невыполненные (status) задачи, где горит срок (deadline)"
+            models.Index(fields=["user", "status", "deadline_at"]),
+        ]

@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Category, Task
@@ -6,13 +7,21 @@ from .models import Category, Task
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ["id", "name"]
-        # User берем из request
+        fields = ["id", "name", "slug"]
+        read_only_fields = ["slug"]  # Slug генерируется автоматически
 
 
 class TaskSerializer(serializers.ModelSerializer):
-    # Разворачиваем категорию для чтения, ID для записи
-    category_name = serializers.CharField(source="category.name", read_only=True)
+    # Nested Serializer для чтения (красивый JSON с данными категории)
+    category = CategorySerializer(read_only=True)
+    # PrimaryKey для записи (принимаем ID категории)
+    category_id = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(),
+        source="category",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Task
@@ -21,9 +30,27 @@ class TaskSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "status",
-            "category",
-            "category_name",
+            "category",  # Объект (Read)
+            "category_id",  # ID (Write)
             "deadline_at",
             "created_at",
         ]
         read_only_fields = ["created_at", "id"]
+        extra_kwargs = {
+            "title": {"help_text": "Краткая суть задачи (до 255 символов)"},
+            "deadline_at": {"help_text": "ISO 8601 формат. Должен быть в будущем."},
+        }
+
+    def validate_deadline_at(self, value):
+        if value and value < timezone.now():
+            raise serializers.ValidationError("Дедлайн должен быть в будущем!")
+        return value
+
+    def validate_category_id(self, value):
+        # Проверяем, что юзер не пытается привязать категорию чужого юзера
+        user = self.context["request"].user
+        if value and value.user != user:
+            raise serializers.ValidationError(
+                "Категория не найдена или принадлежит другому пользователю."
+            )
+        return value

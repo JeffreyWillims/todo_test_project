@@ -6,14 +6,13 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
-      # Берем значения из .env
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -30,19 +29,22 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    # Ждем БД, накатываем миграции, собираем статику и запускаем Gunicorn
     command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
     volumes:
       - ./backend:/app
     ports:
       - "8000:8000"
+    env_file: .env
     environment:
-      # ! ВАЖНО: Переопределяем хосты для Докера, но пароли берем из переменной
+      # Явно прокидываем переменные для интерполяции DATABASE_URL внутри контейнера
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      # Переопределяем хосты для внутренней сети Docker
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - CELERY_BROKER_URL=redis://redis:6379/0
-      # Остальное прокидываем из .env
-      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS}
-      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
-      - DJANGO_DEBUG=${DJANGO_DEBUG}
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
       db:
         condition: service_healthy
@@ -55,10 +57,16 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     command: celery -A config worker -l info
+    volumes:
+      - ./backend:/app
+    env_file: .env
     environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - CELERY_BROKER_URL=redis://redis:6379/0
-      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
       - backend
       - redis
@@ -69,10 +77,16 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     command: celery -A config beat -l info
+    volumes:
+      - ./backend:/app
+    env_file: .env
     environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - CELERY_BROKER_URL=redis://redis:6379/0
-      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
       - backend
       - redis
@@ -80,17 +94,20 @@ services:
   # --- Telegram Bot ---
   bot:
     build:
-      context: ./bot
-      dockerfile: Dockerfile
-    command: python main.py
+      context: .  # Контекст - корень, чтобы скопировать bot/requirements.txt
+      dockerfile: Dockerfile.bot
+    # volumes нужны для hot-reload при разработке, иначе придется пересобирать
     volumes:
-      - ./bot:/app
+      - ./bot:/app/bot
+    env_file: .env
     environment:
-      # Для бота внутри сети Docker адрес бэкенда - это имя сервиса
+      # Бот внутри докера должен стучаться к сервису backend, а не localhost
       - API_BASE_URL=http://backend:8000/api/v1/
-      - BOT_TOKEN=${BOT_TOKEN}
+      # Бот использует Redis для FSM и кэша
+      - REDIS_URL=redis://redis:6379/1
     depends_on:
       - backend
+      - redis
 
 volumes:
   postgres_data:

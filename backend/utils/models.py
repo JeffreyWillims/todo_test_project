@@ -1,20 +1,16 @@
-import ulid
 from django.db import models
 
-
-def generate_ulid():
-    return str(ulid.new())
+from .fields import ULIDField, ULIDGenerator
 
 
 class UlidModel(models.Model):
     """
-    Абстрактная модель, заменяющая стандартный ID на ULID.
-    ULID сортируется по времени, что критично для производительности индексов.
+    Абстрактная модель.
+    Использует ULID в качестве Primary Key.
+    Дает сортируемость (по времени создания) "из коробки" без дополнительных индексов на created_at.
     """
 
-    id = models.CharField(
-        primary_key=True, default=generate_ulid, max_length=26, editable=False
-    )
+    id = ULIDField(primary_key=True, default=ULIDGenerator(), editable=False)
 
     class Meta:
         abstract = True
