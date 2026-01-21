@@ -1,7 +1,7 @@
 import json
 import logging
 import os
-from typing import Any,  List, Optional
+from typing import Any, List, Optional
 
 import httpx
 from redis.asyncio import Redis
@@ -173,3 +173,22 @@ class APIClient:
             )  # 300 sec = 5 min
 
         return [CategorySchema(**item) for item in results]
+
+    async def link_account(self, telegram_id: int, token: str) -> bool:
+        """Отправляет запрос на связывание аккаунтов"""
+        # БЫЛО: "../auth/api/link/"
+        # СТАЛО: "../../auth/api/link/" (Два раза вверх: v1 -> api -> root)
+        endpoint = "../../auth/api/link/"
+
+        try:
+            # Остальной код без изменений...
+            data = await self._request(
+                "POST",
+                endpoint,
+                telegram_id=telegram_id,
+                data={"token": token, "telegram_id": telegram_id},
+            )
+            return data and data.get("status") in ["ok", "already_linked"]
+        except Exception as e:
+            logger.error(f"Link Error: {e}")
+            return False

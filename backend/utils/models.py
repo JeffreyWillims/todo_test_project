@@ -7,7 +7,8 @@ class UlidModel(models.Model):
     """
     Абстрактная модель.
     Использует ULID в качестве Primary Key.
-    Дает сортируемость (по времени создания) "из коробки" без дополнительных индексов на created_at.
+    Дает сортируемость (по времени создания) "из коробки"
+    без дополнительных индексов на created_at.
     """
 
     id = ULIDField(primary_key=True, default=ULIDGenerator(), editable=False)

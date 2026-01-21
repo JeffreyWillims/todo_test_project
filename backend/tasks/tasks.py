@@ -48,11 +48,12 @@ def send_deadline_notification(self, task_id):
     try:
         # Блокируем строку в БД, чтобы избежать Race Condition
         with transaction.atomic():
+            # Разбиваем длинный запрос на несколько строк
             task = (
                 Task.objects.select_for_update().select_related("user").get(id=task_id)
             )
 
-            # Проверка идемпотентности (вдруг другой воркер уже успел)
+            # Проверка идемпотентности
             if task.is_notification_sent:
                 logger.info(f"Task {task_id} already processed.")
                 return
@@ -60,21 +61,20 @@ def send_deadline_notification(self, task_id):
             # --- ЛОГИКА ПОЛУЧЕНИЯ TELEGRAM ID ---
             telegram_id = None
 
-            # 1. Пробуем найти через related_name='telegram_profile' (если задано в User модели)
+            # 1. Поиск через related_name='telegram_profile'
             if hasattr(task.user, "telegram_profile"):
                 telegram_id = task.user.telegram_profile.telegram_id
 
-            # 2. Пробуем найти через стандартное имя модели (TelegramUser -> telegramuser)
+            # 2. Поиск через стандартное имя (TelegramUser -> telegramuser)
             elif hasattr(task.user, "telegramuser"):
                 telegram_id = task.user.telegramuser.telegram_id
 
-            # 3. Fallback: пробуем прямой атрибут (полезно для тестов, где мы мокаем юзера)
+            # 3. Fallback: прямой атрибут (для тестов/моков)
             if not telegram_id:
                 telegram_id = getattr(task.user, "telegram_id", None)
             # ------------------------------------
 
             if telegram_id:
-                # Форматируем сообщение
                 local_deadline = task.deadline_at.strftime("%Y-%m-%d %H:%M")
                 message = (
                     f"🔥 <b>Дедлайн!</b>\n"
@@ -90,13 +90,10 @@ def send_deadline_notification(self, task_id):
 
             # Обновляем статус
             task.is_notification_sent = True
-
-            # update_fields ускоряет запрос, обновляя только одно поле
             task.save(update_fields=["is_notification_sent"])
 
     except Task.DoesNotExist:
         logger.error(f"Task {task_id} not found.")
     except Exception as e:
         logger.error(f"Error processing task {task_id}: {e}")
-        # Пробрасываем ошибку для механизма Retry
         raise self.retry(exc=e)

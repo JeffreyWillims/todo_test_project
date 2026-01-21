@@ -1,4 +1,7 @@
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.urls import reverse_lazy
 from django.utils import timezone
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
@@ -71,3 +74,53 @@ class TaskViewSet(BaseUserViewSet):
         task.status = "done"
         task.save()
         return Response({"status": "task marked as done"})
+
+
+# --- WEB UI VIEWS ---
+
+
+class TaskListView(LoginRequiredMixin, ListView):
+    model = Task
+    template_name = "tasks/task_list.html"  # Какой шаблон искать
+    context_object_name = "tasks"  # Как назвать переменную в HTML
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+        # Показываем только задачи ТЕКУЩЕГО пользователя
+        return (
+            Task.objects.filter(user=self.request.user)
+            .select_related("category")
+            .order_by("-created_at")
+        )
+
+
+class TaskCreateView(LoginRequiredMixin, CreateView):
+    model = Task
+    fields = ["title", "description", "category", "deadline_at"]
+    success_url = reverse_lazy("task_list")
+
+    def form_valid(self, form):
+        # Привязываем задачу к текущему юзеру перед сохранением
+        form.instance.user = self.request.user
+        return super().form_valid(form)
+
+
+class TaskUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = Task
+    fields = ["title", "description", "category", "status", "deadline_at"]
+    success_url = reverse_lazy("task_list")
+
+    def test_func(self):
+        # Безопасность: юзер может редактировать только СВОИ задачи
+        task = self.get_object()
+        return self.request.user == task.user
+
+
+class TaskDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+    model = Task
+    success_url = reverse_lazy("task_list")
+    template_name = "tasks/task_confirm_delete.html"
+
+    def test_func(self):
+        task = self.get_object()
+        return self.request.user == task.user

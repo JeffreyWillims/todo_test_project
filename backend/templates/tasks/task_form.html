@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3>{% if object %}Редактировать{% else %}Новая{% endif %} задача</h3>
+                <hr>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Заголовок</label>
+                        {{ form.title }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Описание</label>
+                        {{ form.description }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Категория</label>
+                            {{ form.category }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Дедлайн</label>
+                            {{ form.deadline_at }}
+                            <div class="form-text">Формат: YYYY-MM-DD HH:MM:SS</div>
+                        </div>
+                    </div>
+                    {% if object %}
+                    <div class="mb-3">
+                         <label class="form-label">Статус</label>
+                         {{ form.status }}
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <a href="{% url 'task_list' %}" class="btn btn-secondary">Отмена</a>
+                        <button class="btn btn-success px-4" type="submit">Сохранить</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // JS для красоты полей
+    document.querySelectorAll('input, select, textarea').forEach(e => e.classList.add('form-control'));
+    document.querySelector('input[type="checkbox"]')?.classList.remove('form-control');
+    document.querySelector('input[type="checkbox"]')?.classList.add('form-check-input');
+</script>
+{% endblock %}

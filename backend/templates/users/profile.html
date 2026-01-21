@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">Личный кабинет</h4>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">Привет, {{ user.username }}!</h5>
+                <p class="text-muted">Email: {{ user.email }}</p>
+                <hr>
+
+                <h5 class="mb-3">Статус интеграции:</h5>
+
+                {% if has_telegram %}
+                    <div class="alert alert-success">
+                        ✅ <b>Telegram подключен!</b><br>
+                        Теперь задачи из бота и сайта синхронизированы.
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        ⚠️ <b>Telegram не подключен</b><br>
+                        Вы не видите задачи, созданные в боте.
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a href="{{ telegram_link }}" target="_blank" class="btn btn-info text-white">
+                            🤖 Подключить Telegram Бота
+                        </a>
+                        <small class="text-muted text-center">
+                            Нажмите кнопку, чтобы открыть бота и объединить аккаунты.
+                        </small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

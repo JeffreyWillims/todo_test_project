@@ -4,7 +4,6 @@ from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
 
-# Импорт нашей абстрактной модели из utils
 from utils.models import UlidModel
 
 
@@ -89,10 +88,7 @@ class Task(UlidModel):
     class Meta:
         verbose_name = "Задача"
         verbose_name_plural = "Задачи"
-        # Сортировка по ULID ID эквивалентна сортировке по времени, но быстрее
         ordering = ["-id"]
         indexes = [
-            # Композитный индекс для dashboard'а пользователя:
-            # "Показать мои (user) невыполненные (status) задачи, где горит срок (deadline)"
             models.Index(fields=["user", "status", "deadline_at"]),
         ]

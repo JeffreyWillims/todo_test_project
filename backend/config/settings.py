@@ -128,7 +128,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -241,7 +241,17 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # -----------------------------------------------------------------------------
-# 9. База данных и Модели
+# Аутентификация и Перенаправления
 # -----------------------------------------------------------------------------
-# Тип PK для сторонних библиотек (наши модели используют ULID)
-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Имя URL-маршрута для входа (из users/urls.py name='login')
+# Это исправит ошибку с /accounts/login/
+LOGIN_URL = "login"
+
+# Куда перенаправлять после успешного входа (на главную с задачами)
+LOGIN_REDIRECT_URL = "task_list"
+
+# Куда перенаправлять после выхода
+LOGOUT_REDIRECT_URL = "login"
+
+TELEGRAM_BOT_NAME = "read_workbot"

@@ -1,5 +1,5 @@
 services:
-  # --- Database ---
+  # 1. База данных
   db:
     image: postgres:15-alpine
     restart: always
@@ -10,26 +10,25 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "5432:5432" # Оставляем открытым для локальных тестов (pytest)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  # --- Broker ---
+  # 2. Redis
   redis:
     image: redis:7-alpine
     restart: always
     ports:
       - "6379:6379"
 
-  # --- Backend API ---
+  # 3. Backend (Web + API)
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    # Ждем БД, накатываем миграции, собираем статику и запускаем Gunicorn
     command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
     volumes:
       - ./backend:/app
@@ -37,11 +36,6 @@ services:
       - "8000:8000"
     env_file: .env
     environment:
-      # Явно прокидываем переменные для интерполяции DATABASE_URL внутри контейнера
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      # Переопределяем хосты для внутренней сети Docker
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
@@ -51,7 +45,7 @@ services:
       redis:
         condition: service_started
 
-  # --- Celery Worker ---
+  # 4. Celery Worker (Выполняет задачи)
   celery_worker:
     build:
       context: ./backend
@@ -61,9 +55,6 @@ services:
       - ./backend:/app
     env_file: .env
     environment:
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
@@ -71,7 +62,7 @@ services:
       - backend
       - redis
 
-  # --- Celery Beat ---
+  # 5. Celery Beat (Планировщик)
   celery_beat:
     build:
       context: ./backend
@@ -81,9 +72,6 @@ services:
       - ./backend:/app
     env_file: .env
     environment:
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
@@ -91,19 +79,16 @@ services:
       - backend
       - redis
 
-  # --- Telegram Bot ---
+  # 6. Telegram Bot
   bot:
     build:
-      context: .  # Контекст - корень, чтобы скопировать bot/requirements.txt
+      context: .
       dockerfile: Dockerfile.bot
-    # volumes нужны для hot-reload при разработке, иначе придется пересобирать
     volumes:
       - ./bot:/app/bot
     env_file: .env
     environment:
-      # Бот внутри докера должен стучаться к сервису backend, а не localhost
-      - API_BASE_URL=http://backend:8000/api/v1/
-      # Бот использует Redis для FSM и кэша
+      - API_BASE_URL=http://backend:8000/api/v1/ # Внутри докера ходим по имени сервиса!
       - REDIS_URL=redis://redis:6379/1
     depends_on:
       - backend
