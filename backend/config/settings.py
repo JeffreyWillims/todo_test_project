@@ -27,9 +27,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BASE_DIR.parent
 sys.path.insert(0, os.path.join(BASE_DIR, "apps"))
 
+
 # -----------------------------------------------------------------------------
 # Инициализация переменных окружения
 # -----------------------------------------------------------------------------
+
 
 env = environ.Env()
 
@@ -98,6 +100,7 @@ if not ALLOWED_HOSTS:
 # Приложения
 # -----------------------------------------------------------------------------
 
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -110,6 +113,7 @@ INSTALLED_APPS = [
     "django_filters",
     "tasks",
     "users",
+    "oauth2_provider",
 ]
 
 MIDDLEWARE = [
@@ -121,7 +125,23 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "oauth2_provider.middleware.OAuth2TokenMiddleware",
 ]
+
+# --Настройки OAuth2--
+OAUTH2_PROVIDER = {
+    "SCOPES": {
+        "read": "Read scope",
+        "write": "Write scope",
+        "bot": "Access for bot",
+    },
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 3600,  # 1 час
+    "REFRESH_TOKEN_EXPIRE_SECONDS": 86400,  # 24 часа
+    "OAUTH2_VALIDATOR_CLASS": "utils.oauth.CustomOAuth2Validator",  # Новый key — путь к классу # noqa: E501
+    "PKCE_REQUIRED": True,  # Для безопасной передачи кода в бот
+    "ALLOWED_REDIRECT_URI_SCHEMES": ["http", "https", "tg"],  # Для глубоких связей
+}
+
 
 ROOT_URLCONF = "config.urls"
 
@@ -197,22 +217,25 @@ CELERY_RESULT_SERIALIZER = "json"
 
 CELERY_TASK_ACKS_LATE = True
 
+
 # -----------------------------------------------------------------------------
 #  Django REST Framework (API)
 # -----------------------------------------------------------------------------
+
+
 REST_FRAMEWORK = {
     # Документация (Swagger)
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    # Пагинация (Защита от DoS - нельзя выгрузить всю базу одним запросом)
+    # Пагинация
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 100,
     # Аутентификация
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        "oauth2_provider.contrib.rest_framework.OAuth2Authentication",
         "users.authentication.TelegramAuthentication",  # Наша кастомная
         "rest_framework.authentication.SessionAuthentication",  # Админка
     ],
-    # Безопасность по умолчанию (Secure by Default):
-    # Если явно не разрешено (@permission_classes([AllowAny])), доступ закрыт.
+    # Безопасность по умолчанию
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
@@ -222,6 +245,11 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.BrowsableAPIRenderer",
     ),
 }
+
+AUTHENTICATION_BACKENDS = (
+    "oauth2_provider.backends.OAuth2Backend",  # Позволяет логинится через Access Token
+    "django.contrib.auth.backends.ModelBackend",  # Стандартный логин через админку/форму # noqa: E501
+)
 
 # -----------------------------------------------------------------------------
 #  Статические и Медиа файлы (Static & Media)

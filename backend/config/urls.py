@@ -20,15 +20,17 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
-    # 1. Админка
+    # Админка
     path("admin/", admin.site.urls),
-    # 2. Авторизация (Login, Register, Logout)
+    # OAuth2 провайдер
+    path("o/", include("oauth2_provider.urls", namespace="oauth2_provider")),
+    # Авторизация (Login, Register, Logout)
     path("auth/", include("users.urls")),
-    # 3. Основное приложение (Tasks)
+    #  Основное приложение (Tasks)
     # Подключаем в корень ("").
     # Внутри tasks.urls уже прописаны и Web-пути (HTML), и API-пути ('api/v1/').
     path("", include("tasks.urls")),
-    # 4. Swagger & OpenAPI (Документация)
+    # Swagger & OpenAPI (Документация)
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/docs/",

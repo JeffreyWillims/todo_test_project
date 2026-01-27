@@ -2,40 +2,87 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow">
+    <div class="col-md-8">
+        <div class="card shadow border-0">
             <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">Личный кабинет</h4>
+                <h4 class="mb-0">👤 Личный кабинет</h4>
             </div>
-            <div class="card-body">
-                <h5 class="card-title">Привет, {{ user.username }}!</h5>
-                <p class="text-muted">Email: {{ user.email }}</p>
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center mb-4">
+                    <div class="bg-light rounded-circle p-3 me-3">
+                        <span class="fs-2">👋</span>
+                    </div>
+                    <div>
+                        <h5 class="card-title mb-1">Привет, {{ user.username }}!</h5>
+                        <p class="text-muted mb-0">{{ user.email }}</p>
+                    </div>
+                </div>
+
                 <hr>
 
-                <h5 class="mb-3">Статус интеграции:</h5>
+                <h5 class="mb-3">Статус интеграции Telegram</h5>
 
                 {% if has_telegram %}
-                    <div class="alert alert-success">
-                        ✅ <b>Telegram подключен!</b><br>
-                        Теперь задачи из бота и сайта синхронизированы.
+                    <div class="alert alert-success d-flex align-items-center shadow-sm">
+                        <span class="fs-2 me-3">✅</span>
+                        <div>
+                            <strong>Telegram успешно подключен!</strong><br>
+                            Ваши задачи синхронизируются автоматически.
+                        </div>
                     </div>
                 {% else %}
-                    <div class="alert alert-warning">
-                        ⚠️ <b>Telegram не подключен</b><br>
-                        Вы не видите задачи, созданные в боте.
+                    <div class="alert alert-warning shadow-sm">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="fs-2 me-3">⚠️</span>
+                            <div>
+                                <strong>Telegram не подключен</strong><br>
+                                Чтобы управлять задачами через бота, выполните шаги ниже:
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card bg-light border-0 mb-3">
+                        <div class="card-body">
+                            <h6 class="fw-bold text-primary">Инструкция:</h6>
+                            <ol class="mb-0">
+                                <li>Нажмите кнопку <b>"Подключить Telegram"</b> ниже.</li>
+                                <li>Откроется Telegram. Нажмите кнопку <b>"ЗАПУСТИТЬ" (START)</b> внизу чата.</li>
+                                <li>Вернитесь сюда и обновите страницу.</li>
+                            </ol>
+                        </div>
                     </div>
 
                     <div class="d-grid gap-2">
-                        <a href="{{ telegram_link }}" target="_blank" class="btn btn-info text-white">
-                            🤖 Подключить Telegram Бота
+                        <a href="{{ telegram_link }}" target="_blank" class="btn btn-primary btn-lg shadow-sm">
+                            🤖 Подключить Telegram (Автоматически)
                         </a>
-                        <small class="text-muted text-center">
-                            Нажмите кнопку, чтобы открыть бота и объединить аккаунты.
-                        </small>
+                    </div>
+
+                    <!-- ЗАПАСНОЙ ВАРИАНТ -->
+                    <div class="text-center mt-4">
+                        <p class="text-muted small mb-2">Не сработало? Скопируйте команду и отправьте боту вручную:</p>
+                        <div class="input-group mb-3">
+                            <!-- Извлекаем токен из ссылки для удобства -->
+                            <input type="text" class="form-control text-center font-monospace"
+                                   value="/start {{ telegram_link|cut:'https://t.me/read_workbot?start=' }}"
+                                   id="manualCommand" readonly>
+                            <button class="btn btn-outline-secondary" type="button" onclick="copyCommand()">
+                                📋 Скопировать
+                            </button>
+                        </div>
                     </div>
                 {% endif %}
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    function copyCommand() {
+        var copyText = document.getElementById("manualCommand");
+        copyText.select();
+        navigator.clipboard.writeText(copyText.value);
+        alert("Команда скопирована! Отправьте её боту.");
+    }
+</script>
 {% endblock %}
