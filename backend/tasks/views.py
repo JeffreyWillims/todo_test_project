@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
+from .forms import TaskCreateForm, TaskUpdateForm
 from .models import Category, Task
 from .serializers import CategorySerializer, TaskSerializer
 
@@ -96,22 +97,30 @@ class TaskListView(LoginRequiredMixin, ListView):
 
 class TaskCreateView(LoginRequiredMixin, CreateView):
     model = Task
-    fields = ["title", "description", "category", "deadline_at"]
+    form_class = TaskCreateForm  # <--- ИСПОЛЬЗУЕМ ФОРМУ БЕЗ СТАТУСА
     success_url = reverse_lazy("task_list")
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
     def form_valid(self, form):
-        # Привязываем задачу к текущему юзеру перед сохранением
         form.instance.user = self.request.user
         return super().form_valid(form)
 
 
 class TaskUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Task
-    fields = ["title", "description", "category", "status", "deadline_at"]
+    form_class = TaskUpdateForm  # <--- А ТУТ ФОРМУ СО СТАТУСОМ
     success_url = reverse_lazy("task_list")
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
     def test_func(self):
-        # Безопасность: юзер может редактировать только СВОИ задачи
         task = self.get_object()
         return self.request.user == task.user
 

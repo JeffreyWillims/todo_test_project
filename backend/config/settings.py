@@ -137,7 +137,7 @@ OAUTH2_PROVIDER = {
     },
     "ACCESS_TOKEN_EXPIRE_SECONDS": 3600,  # 1 час
     "REFRESH_TOKEN_EXPIRE_SECONDS": 86400,  # 24 часа
-    "OAUTH2_VALIDATOR_CLASS": "utils.oauth.CustomOAuth2Validator",  # Новый key — путь к классу # noqa: E501
+    # "OAUTH2_VALIDATOR_CLASS": "utils.oauth.CustomOAuth2Validator",  # Новый key — путь к классу # noqa: E501
     "PKCE_REQUIRED": True,  # Для безопасной передачи кода в бот
     "ALLOWED_REDIRECT_URI_SCHEMES": ["http", "https", "tg"],  # Для глубоких связей
 }
@@ -283,3 +283,4 @@ LOGIN_REDIRECT_URL = "task_list"
 LOGOUT_REDIRECT_URL = "login"
 
 TELEGRAM_BOT_NAME = "read_workbot"
+TELEGRAM_BOT_TOKEN = env("BOT_TOKEN")

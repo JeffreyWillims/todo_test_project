@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -32,3 +33,18 @@ def profile(request):
         "users/profile.html",
         {"telegram_link": telegram_link, "has_telegram": has_telegram},
     )
+
+
+def oauth_callback(request):
+    """
+    Промежуточная страница после успешной авторизации OAuth.
+    Принимает 'code' и перенаправляет в Telegram.
+    """
+    code = request.GET.get("code")
+
+    # Формируем Deep Link для бота
+    # Бот получит команду: /start <CODE>
+    bot_name = getattr(settings, "TELEGRAM_BOT_NAME", "read_workbot")
+    telegram_url = f"tg://resolve?domain={bot_name}&start={code}"
+
+    return render(request, "users/oauth_callback.html", {"telegram_url": telegram_url})

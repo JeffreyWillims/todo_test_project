@@ -1,63 +1,191 @@
 <!DOCTYPE html>
-<html lang="ru" data-bs-theme="light">
+<html lang="ru" data-bs-theme="light"> <!-- По умолчанию light, JS это исправит мгновенно -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Apple ToDo</title>
-    <!-- Bootstrap 5 CDN -->
+    <title>{% block title %}ToDo{% endblock %}</title>
+
+    <!-- Bootstrap 5.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- 👇 ГЛОБАЛЬНЫЙ ДИЗАЙН И ЦВЕТА 👇 -->
     <style>
-        body { background-color: #f8f9fa; }
-        .card { border: none; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .navbar { box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        /* CSS Переменные */
+        :root {
+            --bs-primary: #8250DF;
+            --bs-primary-rgb: 130, 80, 223;
+            --bs-link-color: #8250DF;
+            --bs-link-hover-color: #6a3dbb;
+        }
+
+        /* Настройка элементов */
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s ease, color 0.3s ease; /* Плавная смена темы */
+        }
+
+        .content-wrapper { flex: 1; }
+
+        .card {
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover { transform: translateY(-2px); }
+
+        /* Кнопки */
+        .btn-primary {
+            background-color: var(--bs-primary);
+            border-color: var(--bs-primary);
+        }
+        .btn-primary:hover, .btn-primary:active {
+            background-color: var(--bs-link-hover-color) !important;
+            border-color: var(--bs-link-hover-color) !important;
+        }
+
+        .text-primary { color: var(--bs-primary) !important; }
+        .bg-primary { background-color: var(--bs-primary) !important; }
     </style>
+
+    <!-- 👇 СКРИПТ ПРЕД-ЗАГРУЗКИ ТЕМЫ (ЧТОБЫ НЕ МЕРЦАЛО) 👇 -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                document.documentElement.setAttribute('data-bs-theme', savedTheme);
+            } else {
+                // Если настройки нет, берем системную тему
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-bs-theme', 'dark');
+                }
+            }
+        })();
+    </script>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg sticky-top bg-body-tertiary shadow-sm">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{% url 'task_list' %}">ToDo</a>
+            <a class="navbar-brand fw-bold text-primary" href="{% url 'task_list' %}">
+                <i class="bi bi-check2-square"></i> Apple ToDo
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <div class="collapse navbar-collapse" id="navbarContent">
-                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                <ul class="navbar-nav ms-auto align-items-center">
+
+                    <!-- 👇 КНОПКА СМЕНЫ ТЕМЫ 👇 -->
+                    <li class="nav-item me-3">
+                        <button class="btn btn-link nav-link" id="theme-toggle" title="Сменить тему">
+                            <!-- Иконка поменяется через JS -->
+                            <i class="bi bi-moon-stars-fill" id="theme-icon"></i>
+                        </button>
+                    </li>
+                    <!-- 👆 ------------------ 👆 -->
+
                     {% if user.is_authenticated %}
-                        <li class="nav-item">
-                            <a class="nav-link active" href="{% url 'profile' %}">👤 {{ user.username }}</a>
+                        <li class="nav-item me-2">
+                            <a class="nav-link" href="{% url 'profile' %}">
+                                <i class="bi bi-person-circle"></i> {{ user.username }}
+                            </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link bg-light text-primary rounded px-3 ms-2" href="{% url 'task_create' %}">➕ Новая задача</a>
+                        <li class="nav-item me-2">
+                            <a class="btn btn-primary btn-sm rounded-pill px-3" href="{% url 'task_create' %}">
+                                <i class="bi bi-plus-lg"></i> Создать
+                            </a>
                         </li>
                         <li class="nav-item">
                             <form action="{% url 'logout' %}" method="post" class="d-inline">
                                 {% csrf_token %}
-                                <button type="submit" class="btn nav-link text-white-50 ms-2">Выход</button>
+                                <button type="submit" class="btn btn-link nav-link text-danger" title="Выйти">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                </button>
                             </form>
                         </li>
                     {% else %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Войти</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'register' %}">Регистрация</a></li>
+                        <li class="nav-item"><a class="btn btn-outline-primary btn-sm ms-2" href="{% url 'register' %}">Регистрация</a></li>
                     {% endif %}
                 </ul>
             </div>
         </div>
     </nav>
 
-    <div class="container">
-        <!-- Сообщения (Flash Messages) -->
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
-
+    <!-- Content -->
+    <div class="container content-wrapper py-4">
         {% block content %}{% endblock %}
     </div>
 
+    <!-- Toasts Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="toast align-items-center text-bg-{{ message.tags }} border-0 show" role="alert">
+                    <div class="d-flex">
+                        <div class="toast-body">
+                            {{ message }}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <footer class="bg-body-tertiary text-center py-3 mt-4 border-top">
+        <small class="text-muted">© 2026 Apple ToDo Inc. built with Django & Aiogram</small>
+    </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- 👇 ЛОГИКА ПЕРЕКЛЮЧЕНИЯ ТЕМЫ 👇 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Инициализация Toast
+            document.querySelectorAll('.toast').forEach(el => new bootstrap.Toast(el).show());
+
+            // Инициализация Dropdowns
+            var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'))
+            var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+              return new bootstrap.Dropdown(dropdownToggleEl)
+            })
+
+            // --- Dark Mode Logic ---
+            const toggleBtn = document.getElementById('theme-toggle');
+            const icon = document.getElementById('theme-icon');
+            const html = document.documentElement;
+
+            // Функция установки иконки
+            const setIcon = (theme) => {
+                if (theme === 'dark') {
+                    icon.classList.remove('bi-moon-stars-fill');
+                    icon.classList.add('bi-sun-fill');
+                } else {
+                    icon.classList.remove('bi-sun-fill');
+                    icon.classList.add('bi-moon-stars-fill');
+                }
+            }
+
+            // Устанавливаем правильную иконку при загрузке
+            const currentTheme = html.getAttribute('data-bs-theme');
+            setIcon(currentTheme);
+
+            // Обработчик клика
+            toggleBtn.addEventListener('click', () => {
+                const current = html.getAttribute('data-bs-theme');
+                const next = current === 'dark' ? 'light' : 'dark';
+
+                html.setAttribute('data-bs-theme', next);
+                localStorage.setItem('theme', next);
+                setIcon(next);
+            });
+        });
+    </script>
 </body>
 </html>

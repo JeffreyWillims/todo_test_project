@@ -9,7 +9,12 @@ from utils.models import UlidModel
 
 class Category(UlidModel):
     name = models.CharField(max_length=100, verbose_name="Название")
-    slug = models.SlugField(max_length=120, verbose_name="URL Slug", blank=True)
+    slug = models.SlugField(
+        max_length=120,
+        verbose_name="URL Slug",
+        blank=True,
+        allow_unicode=True,
+    )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -20,7 +25,7 @@ class Category(UlidModel):
     def save(self, *args, **kwargs):
         # Автогенерация слага, если его нет
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = slugify(self.name, allow_unicode=True)
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -92,3 +97,16 @@ class Task(UlidModel):
         indexes = [
             models.Index(fields=["user", "status", "deadline_at"]),
         ]
+
+    @property
+    def category_name(self) -> str:
+        if self.category:
+            return self.category.name
+        return "Без категории"
+
+    @property
+    def is_overdue(self) -> bool:
+        """Проверяет, прошел ли дедлайн для активной задачи"""
+        if self.deadline_at and self.status == "new":
+            return self.deadline_at < timezone.now()
+        return False

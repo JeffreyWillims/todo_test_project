@@ -18,4 +18,6 @@ urlpatterns = [
     ),
     path("profile/", views.profile, name="profile"),
     path("api/link/", api_views.LinkTelegramView.as_view(), name="api-link"),
+    path("oauth_callback/", views.oauth_callback, name="oauth_callback"),
+    path("api/oauth_link/", api_views.OAuthLinkView.as_view(), name="api-oauth-link"),
 ]

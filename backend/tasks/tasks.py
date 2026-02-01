@@ -28,7 +28,8 @@ def check_deadlines_dispatcher():
         return "No expired tasks."
 
     for task_id in expired_task_ids:
-        send_deadline_notification.delay(task_id)
+        # ВАЖНО: Преобразуем ULID в строку перед отправкой в Celery!
+        send_deadline_notification.delay(str(task_id))
 
     return f"Dispatched {len(expired_task_ids)} notification tasks."
 

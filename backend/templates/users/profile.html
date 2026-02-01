@@ -1,88 +1,96 @@
 {% extends "base.html" %}
 
+{% block title %}Профиль | Apple ToDo{% endblock %}
+
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow border-0">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">👤 Личный кабинет</h4>
-            </div>
-            <div class="card-body p-4">
-                <div class="d-flex align-items-center mb-4">
-                    <div class="bg-light rounded-circle p-3 me-3">
-                        <span class="fs-2">👋</span>
+    <div class="col-lg-6 col-md-8">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-5">
+                <!-- Аватар и Инфо -->
+                <div class="text-center mb-5">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-circle mb-3 shadow" style="width: 80px; height: 80px; font-size: 2.5rem;">
+                        {{ user.username|slice:":1"|upper }}
                     </div>
-                    <div>
-                        <h5 class="card-title mb-1">Привет, {{ user.username }}!</h5>
-                        <p class="text-muted mb-0">{{ user.email }}</p>
-                    </div>
+                    <h3 class="fw-bold mb-1">{{ user.username }}</h3>
+                    <p class="text-muted mb-0">{{ user.email }}</p>
                 </div>
 
-                <hr>
-
-                <h5 class="mb-3">Статус интеграции Telegram</h5>
-
-                {% if has_telegram %}
-                    <div class="alert alert-success d-flex align-items-center shadow-sm">
-                        <span class="fs-2 me-3">✅</span>
-                        <div>
-                            <strong>Telegram успешно подключен!</strong><br>
-                            Ваши задачи синхронизируются автоматически.
-                        </div>
+                <!-- Статус Интеграции -->
+                <div class="card bg-body-secondary border-0 rounded-4 p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-0">Telegram Интеграция</h6>
+                        {% if has_telegram %}
+                            <span class="badge bg-success rounded-pill">Активно</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark rounded-pill">Не подключено</span>
+                        {% endif %}
                     </div>
-                {% else %}
-                    <div class="alert alert-warning shadow-sm">
-                        <div class="d-flex align-items-center mb-2">
-                            <span class="fs-2 me-3">⚠️</span>
+
+                    {% if has_telegram %}
+                        <div class="d-flex align-items-center text-success bg-white p-3 rounded-3 shadow-sm">
+                            <i class="bi bi-check-circle-fill fs-3 me-3"></i>
                             <div>
-                                <strong>Telegram не подключен</strong><br>
-                                Чтобы управлять задачами через бота, выполните шаги ниже:
+                                <h6 class="mb-0 fw-bold">Всё работает!</h6>
+                                <small class="text-muted">Бот синхронизирован с аккаунтом.</small>
                             </div>
                         </div>
-                    </div>
+                    {% else %}
+                        <p class="small text-muted mb-3">Подключите бота, чтобы получать уведомления и управлять задачами из мессенджера.</p>
 
-                    <div class="card bg-light border-0 mb-3">
-                        <div class="card-body">
-                            <h6 class="fw-bold text-primary">Инструкция:</h6>
-                            <ol class="mb-0">
-                                <li>Нажмите кнопку <b>"Подключить Telegram"</b> ниже.</li>
-                                <li>Откроется Telegram. Нажмите кнопку <b>"ЗАПУСТИТЬ" (START)</b> внизу чата.</li>
-                                <li>Вернитесь сюда и обновите страницу.</li>
-                            </ol>
-                        </div>
-                    </div>
-
-                    <div class="d-grid gap-2">
-                        <a href="{{ telegram_link }}" target="_blank" class="btn btn-primary btn-lg shadow-sm">
-                            🤖 Подключить Telegram (Автоматически)
+                        <!-- Кнопка Авто-подключения -->
+                        <a href="{{ telegram_link }}" target="_blank" class="btn btn-primary w-100 mb-3 py-2 rounded-3 shadow-sm">
+                            <i class="bi bi-telegram me-2"></i> Подключить автоматически
                         </a>
-                    </div>
 
-                    <!-- ЗАПАСНОЙ ВАРИАНТ -->
-                    <div class="text-center mt-4">
-                        <p class="text-muted small mb-2">Не сработало? Скопируйте команду и отправьте боту вручную:</p>
-                        <div class="input-group mb-3">
-                            <!-- Извлекаем токен из ссылки для удобства -->
-                            <input type="text" class="form-control text-center font-monospace"
-                                   value="/start {{ telegram_link|cut:'https://t.me/read_workbot?start=' }}"
-                                   id="manualCommand" readonly>
-                            <button class="btn btn-outline-secondary" type="button" onclick="copyCommand()">
-                                📋 Скопировать
-                            </button>
+                        <!-- Ручное подключение (Accordion) -->
+                        <div class="accordion" id="manualAuth">
+                            <div class="accordion-item border-0 bg-transparent">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed bg-white rounded-3 shadow-sm p-3 text-muted small" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCode">
+                                        <i class="bi bi-keyboard me-2"></i> Не сработало? Ввести код вручную
+                                    </button>
+                                </h2>
+                                <div id="collapseCode" class="accordion-collapse collapse" data-bs-parent="#manualAuth">
+                                    <div class="pt-3">
+                                        <div class="input-group">
+                                            <input type="text" class="form-control font-monospace bg-white"
+                                                   value="{{ telegram_link|cut:'https://t.me/read_workbot?start=' }}"
+                                                   id="tokenInput" readonly>
+                                            <button class="btn btn-dark" type="button" onclick="copyToken(this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        </div>
+                                        <div class="form-text mt-2 small">
+                                            1. Скопируйте код.<br>
+                                            2. Откройте бота и нажмите в меню <b>"🔗 Связать с сайтом"</b>.<br>
+                                            3. Отправьте код боту.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                {% endif %}
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-    function copyCommand() {
-        var copyText = document.getElementById("manualCommand");
-        copyText.select();
-        navigator.clipboard.writeText(copyText.value);
-        alert("Команда скопирована! Отправьте её боту.");
+    function copyToken(btn) {
+        const input = document.getElementById('tokenInput');
+        input.select();
+        navigator.clipboard.writeText(input.value);
+
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check-lg"></i>';
+        btn.classList.replace('btn-dark', 'btn-success');
+
+        setTimeout(() => {
+            btn.innerHTML = originalHtml;
+            btn.classList.replace('btn-success', 'btn-dark');
+        }, 2000);
     }
 </script>
 {% endblock %}

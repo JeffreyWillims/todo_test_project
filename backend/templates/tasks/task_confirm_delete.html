@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Удаление задачи{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center" style="min-height: 60vh; align-items: center;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+            <!-- Красная шапка для привлечения внимания -->
+            <div class="card-header bg-danger text-white text-center py-3">
+                <i class="bi bi-exclamation-triangle-fill fs-1"></i>
+                <h5 class="mb-0 mt-2 fw-bold">Удаление задачи</h5>
+            </div>
+
+            <div class="card-body p-5 text-center">
+                <p class="text-muted mb-4">Вы собираетесь безвозвратно удалить задачу:</p>
+
+                <h3 class="fw-bold mb-4 text-dark">
+                    "{{ object.title }}"
+                </h3>
+
+                <div class="alert alert-warning d-inline-block px-4 py-2 rounded-pill">
+                    <small>Это действие нельзя отменить</small>
+                </div>
+
+                <form method="POST" class="mt-5">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                        <a href="{% url 'task_list' %}" class="btn btn-light btn-lg px-4 rounded-pill border">
+                            Отмена
+                        </a>
+                        <button type="submit" class="btn btn-danger btn-lg px-5 rounded-pill shadow-sm">
+                            <i class="bi bi-trash3-fill me-2"></i> Да, удалить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

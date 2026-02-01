@@ -1,52 +1,131 @@
 {% extends "base.html" %}
+
+{% block title %}{% if object %}Редактировать{% else %}Создать{% endif %} задачу | Apple ToDo{% endblock %}
+
 {% block content %}
+<!-- Подключаем Flatpickr (Стили) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/airbnb.css">
+
 <div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h3>{% if object %}Редактировать{% else %}Новая{% endif %} задача</h3>
-                <hr>
-                <form method="POST">
+    <div class="col-lg-6 col-md-8">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-5">
+                <h3 class="fw-bold mb-4">{% if object %}✏️ Редактировать{% else %}📝 Новая задача{% endif %}</h3>
+
+                <form method="POST" novalidate>
                     {% csrf_token %}
+
+                    <!-- 👇 ОТЛАДОЧНЫЙ БЛОК: ПОКАЖЕТ ЛЮБУЮ ОШИБКУ 👇 -->
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <h4>Ошибка валидации!</h4>
+                            <ul>
+                                {% for field in form %}
+                                    {% if field.errors %}
+                                        <li><strong>{{ field.label }}:</strong> {{ field.errors|striptags }}</li>
+                                    {% endif %}
+                                {% endfor %}
+                                {% for error in form.non_field_errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    <!-- 👆 ------------------------------------- 👆 -->
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger rounded-3">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <!-- Заголовок -->
                     <div class="mb-3">
-                        <label class="form-label">Заголовок</label>
+                        <label class="form-label fw-bold">Что нужно сделать?</label>
                         {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>
+                        {% endif %}
                     </div>
+
+                    <!-- Описание -->
                     <div class="mb-3">
-                        <label class="form-label">Описание</label>
+                        <label class="form-label">Подробности</label>
                         {{ form.description }}
                     </div>
+
                     <div class="row">
+                        <!-- Категория -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Категория</label>
-                            {{ form.category }}
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0"><i class="bi bi-folder"></i></span>
+                                {{ form.category }}
+                            </div>
+                            {% if form.category.errors %}
+                                <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+                            {% endif %}
                         </div>
+
+                        <!-- Дедлайн (Flatpickr) -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Дедлайн</label>
-                            {{ form.deadline_at }}
-                            <div class="form-text">Формат: YYYY-MM-DD HH:MM:SS</div>
+                            <div class="input-group">
+                                <!-- Иконка календаря -->
+                                <span class="input-group-text bg-light border-0"><i class="bi bi-calendar-event text-primary"></i></span>
+                                {{ form.deadline_at }}
+                            </div>
+                            {% if form.deadline_at.errors %}
+                                <div class="text-danger small mt-1">{{ form.deadline_at.errors.0 }}</div>
+                            {% endif %}
                         </div>
                     </div>
+
                     {% if object %}
-                    <div class="mb-3">
+                    <div class="mb-4">
                          <label class="form-label">Статус</label>
                          {{ form.status }}
                     </div>
                     {% endif %}
 
-                    <div class="d-flex justify-content-end gap-2 mt-3">
-                        <a href="{% url 'task_list' %}" class="btn btn-secondary">Отмена</a>
-                        <button class="btn btn-success px-4" type="submit">Сохранить</button>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="{% url 'task_list' %}" class="btn btn-light rounded-pill px-4">Отмена</a>
+                        <button class="btn btn-primary rounded-pill px-5" type="submit">Сохранить</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Скрипты Flatpickr -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://npmcdn.com/flatpickr/dist/l10n/ru.js"></script>
+
 <script>
-    // JS для красоты полей
-    document.querySelectorAll('input, select, textarea').forEach(e => e.classList.add('form-control'));
-    document.querySelector('input[type="checkbox"]')?.classList.remove('form-control');
-    document.querySelector('input[type="checkbox"]')?.classList.add('form-check-input');
+    document.addEventListener("DOMContentLoaded", function() {
+        // Инициализация календаря
+        flatpickr("input[name='deadline_at']", {
+            enableTime: true,       // Включить время
+            dateFormat: "Y-m-d H:i",// Формат для отправки на сервер
+            time_24hr: true,        // 24-часовой формат
+            minuteIncrement: 15,    // <--- ВОТ ОНО: Шаг 15 минут (как в YouTube)
+            locale: "ru",           // Русский язык
+            minDate: "today",       // Нельзя выбрать прошедшую дату
+            defaultHour: 12,        // Час по умолчанию
+            allowInput: true,       // Можно вводить руками
+            disableMobile: "true"   // Использовать красивый календарь даже на мобилках
+        });
+    });
 </script>
+
+<style>
+    /* Небольшой твик, чтобы input-group выглядел единым целым */
+    .input-group-text { color: #6c757d; }
+    /* Скрываем нативные стили календаря если вдруг пролезут */
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+        display: none;
+    }
+</style>
 {% endblock %}
