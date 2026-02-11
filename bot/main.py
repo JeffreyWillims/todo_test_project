@@ -4,13 +4,19 @@ import os
 import sys
 
 from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import BotCommand
 from aiogram_dialog import setup_dialogs
 from dotenv import load_dotenv
 
 from bot.clients import APIClient
 from bot.handlers import common, task_dialog
 from bot.middlewares import ApiClientMiddleware
+
+# Это точка входа. Здесь запускается Dispatcher (мозг бота) и Bot (интерфейс к Telegram). # noqa
+# Здесь создается APIClient (один на всё приложение) и внедряется в middlewares.
 
 
 async def main():
@@ -30,7 +36,8 @@ async def main():
         return
 
     # 1. Инициализация ресурсов
-    bot = Bot(token=bot_token)
+    bot = Bot(token=bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+
     storage = MemoryStorage()
     dp = Dispatcher(storage=storage)
 
@@ -47,6 +54,15 @@ async def main():
 
         # 4. Настройка диалогов
         setup_dialogs(dp)
+
+        # МЕНЮ КОМАНД
+        await bot.set_my_commands(
+            [
+                BotCommand(command="start", description="🏠 Главное меню"),
+                BotCommand(command="login", description="🔐 Войти через сайт"),
+                BotCommand(command="help", description="ℹ️ Помощь"),
+            ]
+        )
 
         logging.info("Bot started...")
         await dp.start_polling(bot)

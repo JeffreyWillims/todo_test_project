@@ -12,7 +12,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class TaskSerializer(serializers.ModelSerializer):
-    # Nested Serializer для чтения (красивый JSON с данными категории)
+    # Nested Serializer для чтения (JSON с данными категории)
     category = CategorySerializer(read_only=True)
     # PrimaryKey для записи (принимаем ID категории)
     category_id = serializers.PrimaryKeyRelatedField(
@@ -35,6 +35,8 @@ class TaskSerializer(serializers.ModelSerializer):
             "deadline_at",
             "created_at",
         ]
+        select_related_fields = ["category"]  # Кастомный атрибут
+        prefetch_related_fields = []  # Для ManyToMany
         read_only_fields = ["created_at", "id"]
         extra_kwargs = {
             "title": {"help_text": "Краткая суть задачи (до 255 символов)"},

@@ -29,11 +29,18 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --timeout 120 --workers 4 --preload"
     volumes:
       - ./backend:/app
     ports:
       - "8000:8000"
+    healthcheck:
+      # Проверяем, что порт 8000 открыт (TCP check)
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     env_file: .env
     environment:
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -88,11 +95,15 @@ services:
       - ./bot:/app/bot
     env_file: .env
     environment:
-      - API_BASE_URL=http://backend:8000/api/v1/ # Внутри докера ходим по имени сервиса!
+      - API_BASE_URL=http://backend:8000/api/v1/
       - REDIS_URL=redis://redis:6379/1
+      - OAUTH_CLIENT_ID=${OAUTH_CLIENT_ID}
+      - OAUTH_REDIRECT_URI=${OAUTH_REDIRECT_URI}
     depends_on:
-      - backend
-      - redis
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
 volumes:
   postgres_data:

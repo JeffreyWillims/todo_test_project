@@ -36,6 +36,7 @@ class Category(UlidModel):
         verbose_name_plural = "Категории"
         # Уникальность имени и слага в рамках одного юзера
         unique_together = [["name", "user"], ["slug", "user"]]
+        ordering = ["name"]
 
 
 class Task(UlidModel):
@@ -95,7 +96,17 @@ class Task(UlidModel):
         verbose_name_plural = "Задачи"
         ordering = ["-id"]
         indexes = [
+            # Индекс для Dashboard пользователя
             models.Index(fields=["user", "status", "deadline_at"]),
+            # НОВЫЙ ИНДЕКС: Для Celery Dispatcher (поиск просроченных задач)
+            # Ускоряет выборку задач, у которых:
+            # 1. status='new'
+            # 2. notification_sent=False
+            # 3. Сортировка по deadline_at
+            models.Index(
+                fields=["status", "is_notification_sent", "deadline_at"],
+                name="task_deadline_idx",
+            ),
         ]
 
     @property

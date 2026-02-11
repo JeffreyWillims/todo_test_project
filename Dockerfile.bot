@@ -5,11 +5,20 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1
 
+# --- ДОБАВЛЕННЫЙ БЛОК ---
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    netcat-openbsd \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+# ------------------------
+
 # Копируем requirements из папки bot
 COPY bot/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Копируем код бота внутрь папки bot (чтобы работал запуск через -m bot.main)
+# Копируем код бота внутрь папки bot
 COPY bot ./bot
 
 # Запускаем как модуль

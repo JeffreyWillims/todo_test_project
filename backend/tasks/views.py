@@ -28,7 +28,7 @@ class BaseUserViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
-        # Всегда фильтруем по текущему юзеру
+        # ⚠️ ВАЖНО: self.queryset должен быть определен в дочернем классе!
         return self.queryset.filter(user=self.request.user)
 
     def perform_create(self, serializer):
@@ -36,27 +36,39 @@ class BaseUserViewSet(viewsets.ModelViewSet):
 
 
 class CategoryViewSet(BaseUserViewSet):
+    # Здесь queryset есть, поэтому категории работают
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
-    lookup_field = "id"  # Или 'slug', если хотим URL вида /categories/work/
+    lookup_field = "id"
 
 
 class TaskViewSet(BaseUserViewSet):
-    # select_related - обязательно для избежания N+1 проблемы при Nested Serializer
-    queryset = Task.objects.select_related("category").all()
-    serializer_class = TaskSerializer
+    # 🔥 ИСПРАВЛЕНИЕ: Возвращаем явное определение queryset
+    # Без этого BaseUserViewSet упадет с ошибкой AttributeError
+    queryset = Task.objects.all()
 
+    serializer_class = TaskSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["status", "category"]
 
+    def get_queryset(self):
+        # 1. Получаем базовый QuerySet (с фильтрацией по юзеру из BaseUserViewSet)
+        qs = super().get_queryset()
+
+        # 2. Применяем оптимизации из сериализатора (select_related)
+        serializer_class = self.get_serializer_class()
+        if hasattr(serializer_class, "Meta"):
+            meta = serializer_class.Meta
+            if hasattr(meta, "select_related_fields"):
+                qs = qs.select_related(*meta.select_related_fields)
+            if hasattr(meta, "prefetch_related_fields"):
+                qs = qs.prefetch_related(*meta.prefetch_related_fields)
+
+        return qs
+
     @action(detail=False, methods=["get"])
     def overdue(self, request):
-        """
-        Возвращает список просроченных активных задач.
-        URL: /api/tasks/overdue/
-        """
         qs = self.get_queryset().filter(deadline_at__lt=timezone.now(), status="new")
-        # Используем пагинацию даже в кастомных экшенах
         page = self.paginate_queryset(qs)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
@@ -67,10 +79,6 @@ class TaskViewSet(BaseUserViewSet):
 
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
-        """
-        Быстрое завершение задачи.
-        URL: /api/tasks/{id}/complete/
-        """
         task = self.get_object()
         task.status = "done"
         task.save()
@@ -82,12 +90,11 @@ class TaskViewSet(BaseUserViewSet):
 
 class TaskListView(LoginRequiredMixin, ListView):
     model = Task
-    template_name = "tasks/task_list.html"  # Какой шаблон искать
-    context_object_name = "tasks"  # Как назвать переменную в HTML
+    template_name = "tasks/task_list.html"
+    context_object_name = "tasks"
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        # Показываем только задачи ТЕКУЩЕГО пользователя
         return (
             Task.objects.filter(user=self.request.user)
             .select_related("category")
@@ -97,7 +104,7 @@ class TaskListView(LoginRequiredMixin, ListView):
 
 class TaskCreateView(LoginRequiredMixin, CreateView):
     model = Task
-    form_class = TaskCreateForm  # <--- ИСПОЛЬЗУЕМ ФОРМУ БЕЗ СТАТУСА
+    form_class = TaskCreateForm
     success_url = reverse_lazy("task_list")
 
     def get_form_kwargs(self):
@@ -112,7 +119,7 @@ class TaskCreateView(LoginRequiredMixin, CreateView):
 
 class TaskUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Task
-    form_class = TaskUpdateForm  # <--- А ТУТ ФОРМУ СО СТАТУСОМ
+    form_class = TaskUpdateForm
     success_url = reverse_lazy("task_list")
 
     def get_form_kwargs(self):

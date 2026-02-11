@@ -5,6 +5,10 @@ from aiogram.types import TelegramObject
 
 from bot.clients import APIClient
 
+# Этот код работает "между" Телеграмом и хендлером.
+# Задача: взять созданный в main.py объект api_client и положить его в коробочку data. # noqa
+# Благодаря этому не нужно создавать APIClient в каждом файле, он просто появляется там, где нужен. # noqa
+
 
 class ApiClientMiddleware(BaseMiddleware):
     def __init__(self, api_client: APIClient):

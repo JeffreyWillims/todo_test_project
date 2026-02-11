@@ -1,4 +1,4 @@
-import time  # <--- ТЫ ЗАБЫЛ ЭТОТ ИМПОРТ
+import time
 
 from django.core.cache import cache
 from oauth2_provider.oauth2_validators import OAuth2Validator
