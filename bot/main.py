@@ -15,9 +15,6 @@ from bot.clients import APIClient
 from bot.handlers import common, task_dialog
 from bot.middlewares import ApiClientMiddleware
 
-# Это точка входа. Здесь запускается Dispatcher (мозг бота) и Bot (интерфейс к Telegram). # noqa
-# Здесь создается APIClient (один на всё приложение) и внедряется в middlewares.
-
 
 async def main():
     # Загружаем переменные из .env
@@ -35,7 +32,7 @@ async def main():
         logging.error("BOT_TOKEN not found in .env")
         return
 
-    # 1. Инициализация ресурсов
+    # Инициализация ресурсов
     bot = Bot(token=bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 
     storage = MemoryStorage()
@@ -45,14 +42,14 @@ async def main():
     api_client = APIClient()
 
     try:
-        # 2. Регистрация Middleware (Внедрение зависимостей)
+        #  Регистрация Middleware (Внедрение зависимостей)
         dp.update.middleware(ApiClientMiddleware(api_client))
 
-        # 3. Регистрация роутеров
+        #  Регистрация роутеров
         dp.include_router(common.router)
         dp.include_router(task_dialog.dialog_router)
 
-        # 4. Настройка диалогов
+        #  Настройка диалогов
         setup_dialogs(dp)
 
         # МЕНЮ КОМАНД
@@ -68,7 +65,7 @@ async def main():
         await dp.start_polling(bot)
 
     finally:
-        # 5. Graceful Shutdown
+        #  Graceful Shutdown
         logging.info("Shutting down...")
         await api_client.close()
         await bot.session.close()

@@ -77,7 +77,5 @@ class ULIDField(models.CharField):
 
         super().run_validators(value_str)
 
-    # --- FIX END ---
-
     def formfield(self, **kwargs):
         return super().formfield(**kwargs)

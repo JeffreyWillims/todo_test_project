@@ -50,10 +50,10 @@ async def start(
 
         try:
             # СТРАТЕГИЯ АВТОРИЗАЦИИ:
-            # 1. Сначала пробуем как OAuth код (современный метод)
-            # 2. Если не вышло — пробуем как Hex Token (легаси метод из профиля)
+            # Сначала пробуем как OAuth код (современный метод)
+            # Если не вышло — пробуем как Hex Token (легаси метод из профиля)
 
-            # --- Попытка 1: OAuth2 ---
+            # --- Попытка  OAuth2 ---
             oauth_success = await api.exchange_code_for_token(
                 message.from_user.id, args
             )
@@ -72,7 +72,7 @@ async def start(
                     )
 
             else:
-                # --- Попытка 2: Legacy Link ---
+                # --- Попытка Legacy Link ---
                 legacy_success = await api.link_account(message.from_user.id, args)
 
                 if legacy_success:

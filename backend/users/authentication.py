@@ -13,27 +13,26 @@ class TelegramAuthentication(authentication.BaseAuthentication):
     """
 
     def authenticate(self, request):
-        # 1. Ищем заголовок или параметр запроса
+        # Ищем заголовок или параметр запроса
         telegram_id = request.headers.get("X-Telegram-ID") or request.query_params.get(
             "telegram_id"
         )
 
         if not telegram_id:
-            return None  # Не наш метод авторизации, пропускаем
+            return None
 
         try:
             telegram_id = int(telegram_id)
         except ValueError:
             raise exceptions.AuthenticationFailed("Telegram ID must be an integer")
 
-        # 2. Пытаемся найти существующего юзера
         try:
             profile = TelegramUser.objects.select_related("user").get(
                 telegram_id=telegram_id
             )
-            return (profile.user, None)  # Успех! (user, auth)
+            return (profile.user, None)
         except TelegramUser.DoesNotExist:
-            # 3. Юзера нет? Создаем нового (Auto-registration)
+            # Юзера нет? Создаем нового (Auto-registration)
             return self._create_new_user(telegram_id)
 
     def _create_new_user(self, telegram_id):

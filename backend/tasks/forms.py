@@ -3,14 +3,14 @@ from django import forms
 from .models import Category, Task
 
 
-# --- БАЗОВАЯ ФОРМА (ДЛЯ СОЗДАНИЯ) ---
+# --- БАЗОВАЯ ФОРМА  ---
 class TaskCreateForm(forms.ModelForm):
     deadline_at = forms.DateTimeField(
         required=False,
         input_formats=["%Y-%m-%d %H:%M"],
         widget=forms.TextInput(
             attrs={
-                "class": "form-control bg-light border-0",
+                "class": "form-control bg-body-secondary border-0",
                 "placeholder": "Выберите дату и время...",
             }
         ),
@@ -18,7 +18,6 @@ class TaskCreateForm(forms.ModelForm):
 
     class Meta:
         model = Task
-        # ВАЖНО: Здесь НЕТ поля status. Вообще.
         fields = ["title", "description", "category", "deadline_at"]
 
     def __init__(self, *args, **kwargs):
@@ -33,10 +32,10 @@ class TaskCreateForm(forms.ModelForm):
         for field_name, field in self.fields.items():
             if field_name == "deadline_at":
                 continue
-            field.widget.attrs["class"] = "form-control bg-light border-0"
+            field.widget.attrs["class"] = "form-control bg-body-secondary border-0"
 
 
-# --- ФОРМА ДЛЯ РЕДАКТИРОВАНИЯ (НАСЛЕДУЕТСЯ ОТ БАЗОВОЙ) ---
+# --- ФОРМА ДЛЯ РЕДАКТИРОВАНИЯ ---
 class TaskUpdateForm(TaskCreateForm):
     class Meta(TaskCreateForm.Meta):
         # Добавляем status к полям родителя
@@ -45,4 +44,6 @@ class TaskUpdateForm(TaskCreateForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Добавляем стиль для поля status, так как оно появилось только тут
-        self.fields["status"].widget.attrs["class"] = "form-control bg-light border-0"
+        self.fields["status"].widget.attrs[
+            "class"
+        ] = "form-control bg-body-secondary border-0"

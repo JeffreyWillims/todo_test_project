@@ -26,5 +26,4 @@ class TelegramService:
             return True
         except requests.RequestException as e:
             logger.error(f"Failed to send Telegram message to {chat_id}: {e}")
-            # Здесь можно рейзить исключение, если хотим, чтобы Celery сделал Retry
             raise e

@@ -22,20 +22,20 @@ def test_dispatcher_finds_tasks(user_with_telegram, mocker):
         is_notification_sent=False,
     )
 
-    # ХАК: Используем bulk_create, чтобы обойти метод save() и full_clean()
+    # Используем bulk_create, чтобы обойти метод save() и full_clean()
     # Так как валидатор запрещает создавать задачи в прошлом, а нам для теста нужно именно это.
     Task.objects.bulk_create([task])
 
     # Получаем созданный объект обратно (чтобы у него точно подтянулся ID)
     task = Task.objects.get(title="Expired Task")
 
-    # 2. Мокаем Celery
+    # Мокаем Celery
     mock_delay = mocker.patch("tasks.tasks.send_deadline_notification.delay")
 
-    # 3. Действие
+    # Действие
     check_deadlines_dispatcher()
 
-    # 4. Проверка
+    # Проверка
     assert mock_delay.called
     mock_delay.assert_called_with(task.id)
 
@@ -45,7 +45,7 @@ def test_worker_sends_notification(user_with_telegram, mocker):
     """
     Проверяем, что воркер вызывает сервис отправки и обновляет БД.
     """
-    # 1. Подготовка
+    # Подготовка
     mock_send = mocker.patch(
         "utils.telegram.TelegramService.send_message", return_value=True
     )
@@ -61,10 +61,10 @@ def test_worker_sends_notification(user_with_telegram, mocker):
     Task.objects.bulk_create([task])
     task = Task.objects.get(title="Worker Test Task")
 
-    # 2. Действие
+    # Действие
     send_deadline_notification(task.id)
 
-    # 3. Проверки
+    # Проверки
     mock_send.assert_called_once()
 
     task.refresh_from_db()

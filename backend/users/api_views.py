@@ -73,7 +73,7 @@ class OAuthLinkView(APIView):
 
         try:
             with transaction.atomic():
-                # ШАГ 1: Освобождаем Telegram ID (если он занят кем-то другим)
+                # Освобождаем Telegram ID (если он занят кем-то другим)
                 occupied_link = TelegramUser.objects.filter(
                     telegram_id=telegram_id
                 ).first()
@@ -100,6 +100,6 @@ class OAuthLinkView(APIView):
             return Response({"status": "linked"})
 
         except Exception as e:
-            # Важно: этот принт появится в логах docker compose logs -f backend
+            # Этот принт появится в логах docker compose logs -f backend
             print(f"❌ CRITICAL LINK ERROR: {e}")
             return Response({"error": str(e)}, status=500)

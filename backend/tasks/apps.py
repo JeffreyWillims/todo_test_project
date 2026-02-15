@@ -6,5 +6,4 @@ class TasksConfig(AppConfig):
     name = "tasks"
 
     def ready(self):
-        # Используем точку (.) для импорта из текущего пакета
         from . import signals  # noqa: F401

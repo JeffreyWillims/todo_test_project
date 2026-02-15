@@ -28,7 +28,7 @@ class BaseUserViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
-        # ⚠️ ВАЖНО: self.queryset должен быть определен в дочернем классе!
+        # self.queryset должен быть определен в дочернем классе!
         return self.queryset.filter(user=self.request.user)
 
     def perform_create(self, serializer):
@@ -43,7 +43,7 @@ class CategoryViewSet(BaseUserViewSet):
 
 
 class TaskViewSet(BaseUserViewSet):
-    # 🔥 ИСПРАВЛЕНИЕ: Возвращаем явное определение queryset
+    # Возвращаем явное определение queryset
     # Без этого BaseUserViewSet упадет с ошибкой AttributeError
     queryset = Task.objects.all()
 
@@ -52,10 +52,9 @@ class TaskViewSet(BaseUserViewSet):
     filterset_fields = ["status", "category"]
 
     def get_queryset(self):
-        # 1. Получаем базовый QuerySet (с фильтрацией по юзеру из BaseUserViewSet)
+        # Получаем базовый QuerySet (с фильтрацией по юзеру из BaseUserViewSet)
         qs = super().get_queryset()
-
-        # 2. Применяем оптимизации из сериализатора (select_related)
+        # Применяем оптимизации из сериализатора (select_related)
         serializer_class = self.get_serializer_class()
         if hasattr(serializer_class, "Meta"):
             meta = serializer_class.Meta

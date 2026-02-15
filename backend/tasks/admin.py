@@ -32,7 +32,7 @@ class TaskAdmin(admin.ModelAdmin):
     )  # id (ULID) строковый, поиск работает отлично
     readonly_fields = ("created_at", "id")
 
-    # Critical optimization for HighLoad:
+    # Optimization for HighLoad:
     raw_id_fields = ("user", "category")
 
     actions = ["make_done"]
@@ -43,6 +43,6 @@ class TaskAdmin(admin.ModelAdmin):
 
     @admin.action(description="Отметить выбранные задачи как выполненные")
     def make_done(self, request, queryset):
-        # update() эффективнее loop'а, так как делает 1 SQL запрос
+        # update() эффективнее loop, так как делает 1 SQL запрос
         updated = queryset.update(status="done")
         self.message_user(request, f"{updated} задач отмечено выполненными.")

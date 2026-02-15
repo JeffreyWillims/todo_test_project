@@ -19,10 +19,6 @@ class CustomOAuth2Validator(OAuth2Validator):
 
         if valid:
             # Вычисляем TTL (время жизни), чтобы кэш умер вместе с токеном
-            # Важно: self.access_token_expiry может быть datetime или timestamp,
-            # проверь реализацию в библиотеке, обычно нужен доступ к объекту токена.
-            # Для простоты можно ставить фиксированный таймаут, например 60 сек,
-            # чтобы не пропустить отзыв токена.
             cache.set(cache_key, valid, timeout=60)
         return valid
 

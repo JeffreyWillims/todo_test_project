@@ -71,8 +71,7 @@ class Task(UlidModel):
     deadline_at = models.DateTimeField(
         null=True, blank=True, verbose_name="Срок исполнения"
     )
-    # created_at не нужен в Meta.ordering, т.к. ULID содержит время,
-    # но поле полезно для аналитики.
+    # ULID содержит время, но поле полезно для аналитики.
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
 
     is_notification_sent = models.BooleanField(default=False)

@@ -18,12 +18,14 @@ app = Celery("config")
 # namespace="Celery" означает, что settings начинаются с CELERY
 app.config_from_object("django.conf:settings", namespace="CELERY")
 
-# Авто-обнаружение задач 0(n) при старте
+# Авто-обнаружение задач при старте
 app.autodiscover_tasks()
+
 
 # ---
 # Настройки для High-Load
 # ---
+
 
 app.conf.update(
     # --- Основные настройки ---
@@ -38,12 +40,11 @@ app.conf.update(
     task_reject_on_worker_lost=True,
     # --- Производительность (Performance & GIL) ---
     # Prefetch=1: Воркер берет ровно 1 задачу. Это идеально для задач разной длительности. # noqa
-    # (отправка в Telegram может занять 0.1с или 5с). Не дает "забить" воркер легкими задачами, # noqa
+    # (отправка в Telegram может занять 0.1с или 5с). Не дает забить воркер легкими задачами, # noqa
     # пока тяжелая висит.
     worker_prefetch_multiplier=1,
     # Оптимизация памяти (Memory Leaks Protection)
-    # Python не идеально чистит память. Перезапускаем дочерний процесс воркера
-    # каждые 1000 задач, чтобы сбросить "мусор" в RAM.
+    # Перезапускаем дочерний процесс воркера каждые 1000 задач, чтобы сбросить "мусор" в RAM. # noqa
     worker_max_tasks_per_child=1000,
     # Лимит памяти на процесс (например, 250Мб). Если превысит - рестарт.
     # (Требует установки psutil: pip install psutil)
@@ -59,7 +60,7 @@ app.conf.update(
     task_serializer="json",
     result_serializer="json",
     # --- Соединение (Connection) ---
-    # Новая настройка для Celery 6.0+, обязательна для стабильности
+    # Настройка для Celery 6.0+, обязательна для стабильности
     broker_connection_retry_on_startup=True,
 )
 
@@ -69,12 +70,12 @@ app.conf.update(
 
 app.conf.beat_schedule = {
     # Задача-диспетчер (Dispatcher Pattern)
-    # Она легкая, выполняется быстро, только ставит ID задач в очередь.
+    # Выполняется быстро, только ставит ID задач в очередь.
     "check-deadlines-every-minute": {
         "task": "tasks.tasks.check_deadlines_dispatcher",
         "schedule": crontab(minute="*/1"),
         "options": {
-            # Если Beat "затупил" и пропустил минуту, не запускать старую задачу,
+            # Если Beat затупил и пропустил минуту, не запускать старую задачу,
             # а сразу ждать следующую. Избегает лавины задач.
             "expires": 30,
         },

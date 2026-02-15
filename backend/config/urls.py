@@ -28,7 +28,7 @@ urlpatterns = [
     path("auth/", include("users.urls")),
     #  Основное приложение (Tasks)
     # Подключаем в корень ("").
-    # Внутри tasks.urls уже прописаны и Web-пути (HTML), и API-пути ('api/v1/').
+    # Внутри tasks.urls прописаны и Web-пути (HTML), и API-пути ('api/v1/').
     path("", include("tasks.urls")),
     # Swagger & OpenAPI (Документация)
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

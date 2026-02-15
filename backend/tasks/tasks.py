@@ -4,6 +4,7 @@ from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
 
+from users.models import TelegramUser
 from utils.telegram import TelegramService
 
 from .models import Task
@@ -28,7 +29,7 @@ def check_deadlines_dispatcher():
         return "No expired tasks."
 
     for task_id in expired_task_ids:
-        # ВАЖНО: Преобразуем ULID в строку перед отправкой в Celery!
+        # Преобразуем ULID в строку перед отправкой в Celery!
         send_deadline_notification.delay(str(task_id))
 
     return f"Dispatched {len(expired_task_ids)} notification tasks."
@@ -53,7 +54,6 @@ def send_deadline_notification(self, task_id):
             task = (
                 Task.objects.select_for_update().select_related("user").get(id=task_id)
             )
-
             # Проверка идемпотентности
             if task.is_notification_sent:
                 logger.info(f"Task {task_id} already processed.")
@@ -61,15 +61,12 @@ def send_deadline_notification(self, task_id):
 
             # --- ЛОГИКА ПОЛУЧЕНИЯ TELEGRAM ID ---
             telegram_id = None
-
             # 1. Поиск через related_name='telegram_profile'
             if hasattr(task.user, "telegram_profile"):
                 telegram_id = task.user.telegram_profile.telegram_id
-
             # 2. Поиск через стандартное имя (TelegramUser -> telegramuser)
             elif hasattr(task.user, "telegramuser"):
                 telegram_id = task.user.telegramuser.telegram_id
-
             # 3. Fallback: прямой атрибут (для тестов/моков)
             if not telegram_id:
                 telegram_id = getattr(task.user, "telegram_id", None)
@@ -98,3 +95,39 @@ def send_deadline_notification(self, task_id):
     except Exception as e:
         logger.error(f"Error processing task {task_id}: {e}")
         raise self.retry(exc=e)
+
+
+@shared_task
+def notify_new_task(task_id):
+    """
+    Отправляет уведомление в Telegram при создании задачи через сайт.
+    """
+    try:
+        task = Task.objects.select_related("user").get(id=task_id)
+
+        # Проверяем, привязан ли Telegram
+        try:
+            tg_user = TelegramUser.objects.get(user=task.user)
+            chat_id = tg_user.telegram_id
+        except TelegramUser.DoesNotExist:
+            return "User has no Telegram linked. Skipping."
+
+        # Формируем сообщение
+        text = f"🆕 <b>Новая задача с сайта!</b>\n\n" f"📌 <b>{task.title}</b>\n"
+
+        if task.category:
+            text += f"📁 {task.category.name}\n"
+
+        if task.deadline_at:
+            local_deadline = task.deadline_at.strftime("%d.%m %H:%M")
+            text += f"⏰ {local_deadline}"
+
+        # Отправляем
+        TelegramService.send_message(chat_id, text)
+        return f"Notification sent to {chat_id}"
+
+    except Task.DoesNotExist:
+        return "Task not found"
+    except Exception as e:
+        logger.error(f"Error sending new task notification: {e}")
+        return f"Error: {e}"

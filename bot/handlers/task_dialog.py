@@ -76,7 +76,7 @@ async def on_link_input(message: Message, widget, manager: DialogManager):
         await message.answer("❌ Неверный код")
 
 
-# 👇 НОВЫЙ ХЕНДЛЕР: Обработка нажатия на кнопку "Войти через OAuth"
+# Обработка нажатия на кнопку "Войти через OAuth"
 async def on_oauth_click(callback: CallbackQuery, widget: Any, manager: DialogManager):
     api: APIClient = manager.middleware_data["api_client"]
     try:
@@ -111,7 +111,6 @@ task_list_window = Window(
             id="add",
             on_click=lambda c, b, m: m.switch_to(TaskSG.create_title),
         ),
-        # 👇 НОВАЯ КНОПКА OAUTH
         Button(Const("🔐 Войти / Связать"), id="oauth_login", on_click=on_oauth_click),
         # Старая кнопка (оставим как запасной вариант, но сделаем менее заметной)
         SwitchTo(Const("🔑 Ввести код вручную"), id="link", state=TaskSG.link_input),

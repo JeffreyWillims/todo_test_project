@@ -3,6 +3,8 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils.text import slugify
 
+from tasks.tasks import notify_new_task
+
 from .models import Category, Task
 
 User = get_user_model()
@@ -10,8 +12,13 @@ User = get_user_model()
 
 @receiver(post_save, sender=Task)
 def task_post_save(sender, instance, created, **kwargs):
-    if created and instance.deadline_at:
-        pass
+    """
+    Если задача создана (created=True) -> отправляем уведомление в Telegram.
+    """
+    if created:
+        # delay() передает задачу в Celery.
+        # Мы передаем только ID (строкой), чтобы не было проблем с сериализацией.
+        notify_new_task.delay(str(instance.id))
 
 
 @receiver(post_save, sender=User)
@@ -23,7 +30,7 @@ def create_default_categories(sender, instance, created, **kwargs):
             Category(
                 name=name,
                 user=instance,
-                # ВАЖНО: allow_unicode=True сохраняет русские буквы
+                # allow_unicode=True сохраняет русские буквы
                 slug=slugify(name, allow_unicode=True),
             )
             for name in default_categories
